@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>カメラ実況アプリ（ローカル Gemma 4 / MLX）</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #171c24;
+      --panel-2: #1f2630;
+      --border: #2a323d;
+      --text: #e8edf3;
+      --muted: #9aa7b5;
+      --accent: #4f8cff;
+      --accent-2: #38d39f;
+      --danger: #ff5d5d;
+      --warn: #ffb454;
+      --radius: 12px;
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 70% -10%, #1a2330 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN",
+        "Yu Gothic", Meiryo, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    h1 { font-size: 22px; margin: 0; letter-spacing: 0.02em; }
+    .subtitle { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+
+    /* ---- ステータスピル ---- */
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.idle { background: var(--muted); }
+    .dot.loading { background: var(--warn); animation: pulse 1.2s infinite; }
+    .dot.ready { background: var(--accent-2); }
+    .dot.live { background: var(--accent); animation: pulse 1.2s infinite; }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(79, 140, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0); }
+    }
+
+    .banner {
+      display: none; margin: 16px 0; padding: 14px 16px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--panel); font-size: 14px;
+    }
+    .banner.show { display: block; }
+    .banner.error { border-color: #5a2a2a; background: #271a1a; color: #ffd2d2; }
+    .banner.warn { border-color: #5a482a; background: #271f12; color: #ffe6c2; }
+
+    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-top: 20px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+
+    .video-frame {
+      position: relative; background: #000; border-radius: 10px;
+      overflow: hidden; aspect-ratio: 4 / 3; border: 1px solid var(--border);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-frame .placeholder {
+      position: absolute; inset: 0; display: flex; align-items: center;
+      justify-content: center; color: var(--muted); font-size: 14px;
+      text-align: center; padding: 0 24px;
+    }
+    .video-frame.live::after {
+      content: "● LIVE"; position: absolute; top: 10px; left: 10px;
+      font-size: 12px; font-weight: 700; color: #fff;
+      background: rgba(79, 140, 255, 0.85); padding: 4px 8px;
+      border-radius: 6px; letter-spacing: 0.05em;
+    }
+
+    .narration {
+      margin-top: 14px; min-height: 84px; padding: 16px 18px; border-radius: 10px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 20px; font-weight: 600; letter-spacing: 0.01em;
+    }
+    .narration .empty { color: var(--muted); font-weight: 400; font-size: 15px; }
+    .narration .caret { color: var(--accent); animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .controls { display: flex; flex-direction: column; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field > label {
+      font-size: 12px; color: var(--muted); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 0; }
+
+    button, select {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.05s;
+    }
+    button:hover:not(:disabled), select:hover { border-color: #3a4654; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    select { cursor: pointer; }
+
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: #5f97ff; }
+    button.toggle-on { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+    button.toggle-on:hover:not(:disabled) { background: #ff7070; }
+    button.ghost { background: transparent; }
+
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .range-label { display: flex; justify-content: space-between; font-size: 13px; }
+    .range-label b { color: var(--text); }
+
+    .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .model-badge {
+      display: inline-block; font-size: 12px; color: var(--accent-2);
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 4px 10px; word-break: break-all;
+    }
+
+    .log-panel { margin-top: 20px; }
+    .log-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .log-head h2 { font-size: 14px; margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .log-item {
+      padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 9px; font-size: 14px;
+    }
+    .log-item .ts { font-size: 11px; color: var(--muted); display: block; margin-bottom: 2px; }
+    .log-empty { color: var(--muted); font-size: 13px; }
+    .toolbar-toggle { font-size: 12px; background: transparent; border: none; color: var(--muted); padding: 4px; }
+    .toolbar-toggle:hover { color: var(--text); }
+
+    details.advanced { margin-top: 8px; }
+    details.advanced summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+    .advanced-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+
+    footer { margin-top: 32px; color: var(--muted); font-size: 12px; text-align: center; }
+    code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎥 カメラ実況アプリ</h1>
+        <p class="subtitle">ローカル MLX バックエンドで Gemma 4（VLM）を実行・完全ローカル動作</p>
+      </div>
+      <div class="status" id="statusPill">
+        <span class="dot idle" id="statusDot"></span>
+        <span id="statusText">接続確認中…</span>
+      </div>
+    </header>
+
+    <div class="banner" id="banner"></div>
+
+    <div class="grid">
+      <!-- 左：映像 + 実況テキスト -->
+      <section class="panel">
+        <div class="video-frame" id="videoFrame">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="placeholder" id="videoPlaceholder">
+            「カメラ開始」を押すとプレビューが表示されます
+          </div>
+        </div>
+        <div class="narration" id="narration">
+          <span class="empty">実況テキストはここに表示されます。</span>
+        </div>
+      </section>
+
+      <!-- 右：操作パネル -->
+      <section class="panel">
+        <div class="controls">
+          <div class="field">
+            <label>モデル（バックエンド）</label>
+            <span class="model-badge" id="modelBadge">確認中…</span>
+            <p class="hint">起動中の <code>server.py</code> が読み込んだモデルです。</p>
+          </div>
+
+          <div class="field">
+            <label>1. カメラ</label>
+            <select id="cameraSelect"><option value="">デフォルトのカメラ</option></select>
+            <button id="btnCamera">📷 カメラ開始</button>
+          </div>
+
+          <div class="field">
+            <label>2. 実況</label>
+            <div class="row">
+              <button id="btnLive" class="primary" disabled>▶ 実況開始</button>
+              <button id="btnOnce" class="ghost" disabled>いま実況（1回）</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>言語・文体</label>
+            <select id="presetSelect"></select>
+          </div>
+
+          <div class="field">
+            <label>実況間隔</label>
+            <div class="range-label">
+              <span>速い</span><b id="intervalLabel">3.0 秒</b><span>ゆっくり</span>
+            </div>
+            <input type="range" id="intervalRange" min="1000" max="6000" step="500" value="3000" />
+          </div>
+
+          <div class="field">
+            <label>音声読み上げ</label>
+            <div class="row">
+              <button id="btnTts" class="ghost">🔊 音声: ON</button>
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary>詳細設定</summary>
+            <div class="advanced-body">
+              <div class="field">
+                <div class="range-label"><span>最大トークン数</span><b id="maxTokLabel">96</b></div>
+                <input type="range" id="maxTokRange" min="32" max="256" step="16" value="96" />
+                <p class="hint">大きいほど長文になり遅くなります。</p>
+              </div>
+              <div class="field">
+                <div class="range-label"><span>キャプチャ解像度（長辺）</span><b id="capLabel">768 px</b></div>
+                <input type="range" id="capRange" min="256" max="1024" step="128" value="768" />
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel log-panel">
+      <div class="log-head">
+        <h2>実況ログ（直近）</h2>
+        <button class="toolbar-toggle" id="btnClearLog">クリア</button>
+      </div>
+      <div class="log" id="log">
+        <div class="log-empty">まだ実況はありません。</div>
+      </div>
+    </section>
+
+    <footer>
+      推論はすべてこの Mac 内（MLX / Apple Silicon）で完結します。画像はサーバー外へ送信されません。<br />
+      Backend: <code id="footModel">MLX + Gemma 4</code>
+    </footer>
+  </div>
+
+  <!-- フレーム切り取り用（非表示） -->
+  <canvas id="captureCanvas" style="display: none;"></canvas>
+
+  <script type="module">
+    // =========================================================================
+    // 言語・文体プリセット（配列定義 → 拡張容易）
+    //   build() … 推論への指示文 / lang … TTS 用の言語
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: "ja-short",
+        label: "日本語・短く一言",
+        lang: "ja-JP",
+        build: () =>
+          "この画像に写っているものを、日本語で短く一言だけ実況してください。" +
+          "見えるものだけを述べ、前置き・推測・説明は不要です。",
+      },
+      {
+        id: "ja-detail",
+        label: "日本語・やや詳しく",
+        lang: "ja-JP",
+        build: () =>
+          "この画像に写っているものを、日本語で2〜3文で実況してください。" +
+          "見えるものだけを自然な口調で描写し、推測や前置きは避けてください。",
+      },
+      {
+        id: "ja-energetic",
+        label: "日本語・スポーツ実況風",
+        lang: "ja-JP",
+        build: () =>
+          "あなたは実況アナウンサーです。この画像の状況を、日本語で1〜2文、" +
+          "臨場感のある実況口調で伝えてください。見えるものだけに基づいてください。",
+      },
+      {
+        id: "en-short",
+        label: "English (brief)",
+        lang: "en-US",
+        build: () =>
+          "Narrate what you see in this image in one short English sentence. " +
+          "Describe only what is visible. No preamble, no speculation.",
+      },
+    ];
+
+    // =========================================================================
+    // 状態
+    // =========================================================================
+    const state = {
+      serverReady: false,
+      cameraReady: false,
+      isLive: false,
+      isProcessing: false,
+      ttsEnabled: true,
+      presetId: PRESETS[0].id,
+      intervalMs: 3000,
+      maxTokens: 96,
+      captureLong: 768,
+      modelName: "",
+      cameraId: null, // 選択中のカメラ deviceId（null = デフォルト）
+    };
+
+    let loopAbort = false;
+    let inflight = null; // 進行中の fetch を中断するための AbortController
+
+    // =========================================================================
+    // DOM
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      banner: $("banner"),
+      statusDot: $("statusDot"),
+      statusText: $("statusText"),
+      video: $("video"),
+      videoFrame: $("videoFrame"),
+      videoPlaceholder: $("videoPlaceholder"),
+      narration: $("narration"),
+      canvas: $("captureCanvas"),
+      modelBadge: $("modelBadge"),
+      footModel: $("footModel"),
+      cameraSelect: $("cameraSelect"),
+      btnCamera: $("btnCamera"),
+      btnLive: $("btnLive"),
+      btnOnce: $("btnOnce"),
+      presetSelect: $("presetSelect"),
+      intervalRange: $("intervalRange"),
+      intervalLabel: $("intervalLabel"),
+      btnTts: $("btnTts"),
+      maxTokRange: $("maxTokRange"),
+      maxTokLabel: $("maxTokLabel"),
+      capRange: $("capRange"),
+      capLabel: $("capLabel"),
+      log: $("log"),
+      btnClearLog: $("btnClearLog"),
+    };
+
+    // =========================================================================
+    // ステータス / バナー / ボタン制御
+    // =========================================================================
+    function setStatus(kind, text) {
+      el.statusDot.className = `dot ${kind}`;
+      el.statusText.textContent = text;
+    }
+    function showBanner(type, html) { el.banner.className = `banner show ${type}`; el.banner.innerHTML = html; }
+    function hideBanner() { el.banner.className = "banner"; }
+
+    function refreshStatus() {
+      if (!state.serverReady) return setStatus("error", "バックエンド未接続");
+      if (state.isLive) return setStatus("live", "実況中");
+      if (state.cameraReady) return setStatus("ready", "準備OK");
+      return setStatus("ready", "モデル準備OK（カメラ未開始）");
+    }
+
+    // フラグから全ボタンの有効/無効を一括決定（状態の単一情報源）
+    function render() {
+      const canStart = state.cameraReady && state.serverReady && !state.isLive && !state.isProcessing;
+      el.btnLive.disabled = !state.isLive && !canStart;
+      el.btnOnce.disabled = !canStart;
+      el.btnLive.textContent = state.isLive ? "■ 実況停止" : "▶ 実況開始";
+      el.btnLive.className = state.isLive ? "toggle-on" : "primary";
+      el.btnTts.textContent = state.ttsEnabled ? "🔊 音声: ON" : "🔇 音声: OFF";
+      el.videoFrame.classList.toggle("live", state.isLive);
+      refreshStatus();
+    }
+
+    // =========================================================================
+    // バックエンド疎通確認
+    // =========================================================================
+    async function checkServer() {
+      try {
+        const r = await fetch("/health", { cache: "no-store" });
+        if (!r.ok) throw new Error("status " + r.status);
+        const j = await r.json();
+        state.serverReady = !!j.ready;
+        state.modelName = j.model || "";
+        el.modelBadge.textContent = j.model || "(不明)";
+        el.footModel.textContent = j.model || "MLX + Gemma 4";
+        hideBanner();
+      } catch (e) {
+        state.serverReady = false;
+        el.modelBadge.textContent = "未接続";
+        showBanner(
+          "error",
+          "<b>バックエンドに接続できません。</b><br />" +
+            "ターミナルで <code>./run.sh</code> を実行し、表示された URL を開いてください。" +
+            "（このページは <code>server.py</code> から配信されている必要があります）"
+        );
+      }
+      render();
+    }
+
+    // =========================================================================
+    // カメラ
+    // =========================================================================
+    // 接続中のカメラを列挙してセレクタに反映（ラベルは権限許可後に取得できる）
+    async function refreshCameraList() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      let devices = [];
+      try {
+        devices = await navigator.mediaDevices.enumerateDevices();
+      } catch (_) { return; }
+      const cams = devices.filter((d) => d.kind === "videoinput");
+      const prev = state.cameraId;
+      el.cameraSelect.innerHTML = "";
+      const def = document.createElement("option");
+      def.value = ""; def.textContent = "デフォルトのカメラ";
+      el.cameraSelect.appendChild(def);
+      cams.forEach((d, i) => {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `カメラ ${i + 1}`;
+        el.cameraSelect.appendChild(opt);
+      });
+      // 選択状態を維持
+      el.cameraSelect.value = (prev && cams.some((c) => c.deviceId === prev)) ? prev : "";
+    }
+
+    async function startCamera() {
+      try {
+        el.btnCamera.disabled = true;
+        // 既存ストリームは停止（カメラ切替時に旧カメラを残さない）
+        if (el.video.srcObject) el.video.srcObject.getTracks().forEach((t) => t.stop());
+
+        const videoConstraints = state.cameraId
+          ? { deviceId: { exact: state.cameraId } }
+          : { width: { ideal: 1280 }, height: { ideal: 960 } };
+        const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+
+        el.video.srcObject = stream;
+        await el.video.play().catch(() => {});
+        el.videoPlaceholder.style.display = "none";
+        state.cameraReady = true;
+
+        // 実際に使われているデバイスをUIへ反映
+        const track = stream.getVideoTracks()[0];
+        const settings = track ? track.getSettings() : {};
+        if (settings.deviceId) state.cameraId = settings.deviceId;
+        await refreshCameraList(); // 許可後はラベルが取得できる
+        if (state.cameraId) el.cameraSelect.value = state.cameraId;
+
+        el.btnCamera.textContent = "📷 カメラ再起動";
+        el.btnCamera.disabled = false;
+        render();
+      } catch (err) {
+        state.cameraReady = false;
+        el.btnCamera.disabled = false;
+        let msg = "カメラの起動に失敗しました。";
+        if (err && (err.name === "NotAllowedError" || err.name === "SecurityError"))
+          msg = "カメラ権限が拒否されました。アドレスバーのカメラ設定から許可してください。";
+        else if (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError"))
+          msg = "選択したカメラが見つかりませんでした。別のカメラを選ぶか、接続を確認してください。";
+        else if (err && err.name === "NotReadableError")
+          msg = "カメラを他のアプリが使用中の可能性があります。";
+        else if (err) msg += `（${err.name}: ${err.message}）`;
+        showBanner("error", `<b>📷 ${msg}</b>`);
+        render();
+      }
+    }
+
+    // =========================================================================
+    // フレーム取得 → 推論（SSE） → 出力
+    // =========================================================================
+    function captureFrame() {
+      const vw = el.video.videoWidth, vh = el.video.videoHeight;
+      if (!vw || !vh) return null;
+      const scale = Math.min(1, state.captureLong / Math.max(vw, vh));
+      const w = Math.round(vw * scale), h = Math.round(vh * scale);
+      el.canvas.width = w; el.canvas.height = h;
+      el.canvas.getContext("2d").drawImage(el.video, 0, 0, w, h);
+      return el.canvas;
+    }
+
+    function getCurrentPreset() {
+      return PRESETS.find((p) => p.id === state.presetId) || PRESETS[0];
+    }
+
+    // 1フレーム分の実況。isProcessing でガードして二重実行を防ぐ。
+    async function narrateOnce() {
+      if (state.isProcessing || !state.serverReady || !state.cameraReady) return;
+      const canvas = captureFrame();
+      if (!canvas) return;
+
+      state.isProcessing = true;
+      render();
+
+      const preset = getCurrentPreset();
+      const image = canvas.toDataURL("image/jpeg", 0.85);
+      inflight = new AbortController();
+
+      let text = "";
+      setNarration("", true);
+      try {
+        const resp = await fetch("/narrate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image, prompt: preset.build(), max_tokens: state.maxTokens }),
+          signal: inflight.signal,
+        });
+        if (!resp.ok) throw new Error("server " + resp.status);
+
+        // SSE ストリームを読みながら逐次表示
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = "";
+        let streamError = null;
+        outer: while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += decoder.decode(value, { stream: true });
+          let nl;
+          while ((nl = buf.indexOf("\n\n")) >= 0) {
+            const evt = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 2);
+            if (!evt.startsWith("data:")) continue;
+            const payload = evt.slice(5).trim();
+            if (payload === "[DONE]") break outer;
+            try {
+              const obj = JSON.parse(payload);
+              if (obj.delta) { text += obj.delta; setNarration(text, true); }
+              else if (obj.error) { streamError = obj.error; break outer; }
+            } catch (_) { /* 部分行は無視 */ }
+          }
+        }
+        if (streamError) throw new Error(streamError);
+
+        text = cleanupText(text);
+        setNarration(text, false);
+        if (text) {
+          addLog(text);
+          if (state.ttsEnabled) speak(text, preset.lang);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          // 停止ボタン等による中断。何もしない。
+        } else {
+          console.error(err);
+          showBanner("error", `<b>推論に失敗しました。</b><br />${escapeHtml(String(err && err.message || err))}`);
+          stopLoop();
+        }
+      } finally {
+        inflight = null;
+        state.isProcessing = false;
+        render();
+      }
+    }
+
+    // 実況ループ（完了後に次フレーム＝キューを溜めない）
+    async function runLoop() {
+      while (state.isLive && !loopAbort) {
+        const start = performance.now();
+        await narrateOnce();
+        if (!state.isLive || loopAbort) break;
+        const wait = Math.max(0, state.intervalMs - (performance.now() - start));
+        await sleep(wait);
+      }
+    }
+
+    function startLoop() {
+      if (state.isLive || !(state.cameraReady && state.serverReady)) return;
+      state.isLive = true; loopAbort = false;
+      render();
+      runLoop();
+    }
+
+    function stopLoop() {
+      if (!state.isLive && !inflight) return;
+      state.isLive = false; loopAbort = true;
+      if (inflight) inflight.abort();          // 進行中の推論を中断
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      render();
+    }
+
+    // =========================================================================
+    // 出力：テキスト表示 / TTS / ログ
+    // =========================================================================
+    function setNarration(text, streaming) {
+      if (!text) {
+        el.narration.innerHTML = streaming ? '<span class="caret">▍</span>' : '<span class="empty">…</span>';
+        return;
+      }
+      el.narration.innerHTML = escapeHtml(text) + (streaming ? '<span class="caret">▍</span>' : "");
+    }
+
+    function speak(text, lang) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel(); // 前の読み上げを止めて重複を防ぐ
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      const v = pickVoice(lang);
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+
+    let cachedVoices = [];
+    function loadVoices() { if ("speechSynthesis" in window) cachedVoices = speechSynthesis.getVoices(); }
+    function pickVoice(lang) {
+      if (!cachedVoices.length) loadVoices();
+      const pref = lang.toLowerCase().split("-")[0];
+      return (
+        cachedVoices.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) ||
+        cachedVoices.find((v) => v.lang && v.lang.toLowerCase().startsWith(pref)) ||
+        null
+      );
+    }
+
+    function addLog(text) {
+      const empty = el.log.querySelector(".log-empty");
+      if (empty) empty.remove();
+      const item = document.createElement("div");
+      item.className = "log-item";
+      const t = new Date();
+      const hh = String(t.getHours()).padStart(2, "0");
+      const mm = String(t.getMinutes()).padStart(2, "0");
+      const ss = String(t.getSeconds()).padStart(2, "0");
+      item.innerHTML = `<span class="ts">${hh}:${mm}:${ss}</span>${escapeHtml(text)}`;
+      el.log.prepend(item);
+      const items = el.log.querySelectorAll(".log-item");
+      for (let i = 12; i < items.length; i++) items[i].remove();
+    }
+    function clearLog() { el.log.innerHTML = '<div class="log-empty">まだ実況はありません。</div>'; }
+
+    // =========================================================================
+    // ユーティリティ
+    // =========================================================================
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function cleanupText(s) {
+      return String(s).replace(/<end_of_turn>|<start_of_turn>|<eos>|<pad>/g, "").trim();
+    }
+
+    // =========================================================================
+    // イベント配線
+    // =========================================================================
+    el.btnCamera.addEventListener("click", startCamera);
+    el.cameraSelect.addEventListener("change", async (e) => {
+      state.cameraId = e.target.value || null;
+      // すでに起動済みなら、選択したカメラで即座に切り替え
+      if (state.cameraReady) await startCamera();
+    });
+    el.btnLive.addEventListener("click", () => (state.isLive ? stopLoop() : startLoop()));
+    el.btnOnce.addEventListener("click", () => narrateOnce());
+    el.presetSelect.addEventListener("change", (e) => { state.presetId = e.target.value; }); // 次フレームから反映
+    el.intervalRange.addEventListener("input", (e) => {
+      state.intervalMs = Number(e.target.value);
+      el.intervalLabel.textContent = `${(state.intervalMs / 1000).toFixed(1)} 秒`;
+    });
+    el.btnTts.addEventListener("click", () => {
+      state.ttsEnabled = !state.ttsEnabled;
+      if (!state.ttsEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
+      render();
+    });
+    el.maxTokRange.addEventListener("input", (e) => {
+      state.maxTokens = Number(e.target.value);
+      el.maxTokLabel.textContent = String(state.maxTokens);
+    });
+    el.capRange.addEventListener("input", (e) => {
+      state.captureLong = Number(e.target.value);
+      el.capLabel.textContent = `${state.captureLong} px`;
+    });
+    el.btnClearLog.addEventListener("click", clearLog);
+
+    if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+    // カメラの着脱を検知して一覧を更新
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener("devicechange", refreshCameraList);
+    }
+    window.addEventListener("beforeunload", () => {
+      stopLoop();
+      if (el.video.srcObject) el.video.srcObject.getTracks().forEach((t) => t.stop());
+    });
+
+    // =========================================================================
+    // 初期化
+    // =========================================================================
+    function initPresets() {
+      el.presetSelect.innerHTML = "";
+      for (const p of PRESETS) {
+        const opt = document.createElement("option");
+        opt.value = p.id; opt.textContent = p.label;
+        el.presetSelect.appendChild(opt);
+      }
+      el.presetSelect.value = state.presetId;
+    }
+
+    initPresets();
+    render();
+    checkServer();
+    refreshCameraList(); // 起動時にカメラ一覧を取得（ラベルは権限許可後に補完）
+  </script>
+</body>
+</html>
