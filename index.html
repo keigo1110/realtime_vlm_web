@@ -32,36 +32,27 @@
       min-height: 100vh;
     }
 
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 18px 20px 48px; }
 
     header {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; flex-wrap: wrap; margin-bottom: 8px;
+      gap: 16px; margin-bottom: 4px;
     }
-    h1 { font-size: 22px; margin: 0; letter-spacing: 0.02em; }
-    .subtitle { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+    h1 { font-size: 20px; margin: 0; letter-spacing: 0.02em; }
 
-    /* ---- ステータスピル ---- */
-    .status {
+    .hamburger {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 14px; border-radius: 999px;
+      font: inherit; font-weight: 600; color: var(--text);
       background: var(--panel-2); border: 1px solid var(--border);
-      font-size: 13px; font-weight: 600; white-space: nowrap;
+      border-radius: 10px; padding: 9px 14px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .dot.idle { background: var(--muted); }
-    .dot.loading { background: var(--warn); animation: pulse 1.2s infinite; }
-    .dot.ready { background: var(--accent-2); }
-    .dot.live { background: var(--accent); animation: pulse 1.2s infinite; }
-    .dot.error { background: var(--danger); }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0.5); }
-      70% { box-shadow: 0 0 0 8px rgba(79, 140, 255, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0); }
-    }
+    .hamburger:hover { border-color: #3a4654; background: #232b36; }
+    .hamburger .bars { font-size: 16px; line-height: 1; }
 
+    /* ---- 環境/エラーバナー（アラートなので常時表示対象）---- */
     .banner {
-      display: none; margin: 16px 0; padding: 14px 16px;
+      display: none; margin: 14px 0 0; padding: 14px 16px;
       border-radius: var(--radius); border: 1px solid var(--border);
       background: var(--panel); font-size: 14px;
     }
@@ -69,9 +60,8 @@
     .banner.error { border-color: #5a2a2a; background: #271a1a; color: #ffd2d2; }
     .banner.warn { border-color: #5a482a; background: #271f12; color: #ffe6c2; }
 
-    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-top: 20px; }
-    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-
+    /* ---- メインステージ：画像とキャプションのみ ---- */
+    .stage { margin-top: 16px; }
     .panel {
       background: var(--panel); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
@@ -83,9 +73,9 @@
     }
     video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .video-frame .placeholder {
-      position: absolute; inset: 0; display: flex; align-items: center;
-      justify-content: center; color: var(--muted); font-size: 14px;
-      text-align: center; padding: 0 24px;
+      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px;
+      align-items: center; justify-content: center; color: var(--muted);
+      font-size: 14px; text-align: center; padding: 0 24px;
     }
     .video-frame.live::after {
       content: "● LIVE"; position: absolute; top: 10px; left: 10px;
@@ -93,15 +83,83 @@
       background: rgba(79, 140, 255, 0.85); padding: 4px 8px;
       border-radius: 6px; letter-spacing: 0.05em;
     }
+    /* 映像左上の小さな状態ドット（補助） */
+    .stage-status {
+      position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center;
+      gap: 7px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(15, 18, 24, 0.7); border: 1px solid var(--border); backdrop-filter: blur(4px);
+    }
 
     .narration {
-      margin-top: 14px; min-height: 84px; padding: 16px 18px; border-radius: 10px;
+      margin-top: 14px; min-height: 96px; padding: 18px 20px; border-radius: 10px;
       background: var(--panel-2); border: 1px solid var(--border);
-      font-size: 20px; font-weight: 600; letter-spacing: 0.01em;
+      font-size: 22px; font-weight: 600; letter-spacing: 0.01em;
     }
     .narration .empty { color: var(--muted); font-weight: 400; font-size: 15px; }
     .narration .caret { color: var(--accent); animation: blink 1s steps(2) infinite; }
+    .narration .task-icon { margin-right: 8px; }
     @keyframes blink { 50% { opacity: 0; } }
+
+    /* ---- 作業支援モード：タスクステッパー（① 探す → ② 切る → ③ 完了）---- */
+    .task-bar { margin-top: 14px; }
+    .task-steps { display: flex; gap: 8px; }
+    .task-step {
+      flex: 1 1 0; text-align: center; padding: 8px 6px; border-radius: 9px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--muted); font-size: 13px; font-weight: 600;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .task-step.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+    .task-step.active[data-step="done"] { background: var(--accent-2); border-color: var(--accent-2); }
+
+    /* ---- 状態ドット共通 ---- */
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+    .dot.idle { background: var(--muted); }
+    .dot.loading { background: var(--warn); animation: pulse 1.2s infinite; }
+    .dot.ready { background: var(--accent-2); }
+    .dot.live { background: var(--accent); animation: pulse 1.2s infinite; }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(79, 140, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(79, 140, 255, 0); }
+    }
+
+    /* ---- ドロワー（ハンバーガーで開閉）---- */
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
+      opacity: 0; visibility: hidden; transition: opacity 0.2s; z-index: 40;
+    }
+    .drawer-overlay.open { opacity: 1; visibility: visible; }
+    .drawer {
+      position: fixed; top: 0; right: 0; height: 100vh; width: 380px; max-width: 88vw;
+      background: var(--panel); border-left: 1px solid var(--border);
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+      transform: translateX(100%); transition: transform 0.25s ease;
+      z-index: 50; display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-bottom: 1px solid var(--border); flex: none;
+    }
+    .drawer-head h2 { font-size: 15px; margin: 0; }
+    .btn-close {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+    }
+    .btn-close:hover { color: var(--text); background: var(--panel-2); }
+    .drawer-body {
+      padding: 18px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 600;
+    }
 
     .controls { display: flex; flex-direction: column; gap: 14px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
@@ -128,6 +186,14 @@
     button.toggle-on:hover:not(:disabled) { background: #ff7070; }
     button.ghost { background: transparent; }
 
+    textarea {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px;
+      width: 100%; resize: vertical; min-height: 92px; line-height: 1.5;
+    }
+    textarea:focus, select:focus, input:focus { outline: none; border-color: var(--accent); }
+    .btn-inline { flex: 0 0 auto; padding: 11px 12px; font-size: 13px; }
+
     input[type="range"] { width: 100%; accent-color: var(--accent); }
     .range-label { display: flex; justify-content: space-between; font-size: 13px; }
     .range-label b { color: var(--text); }
@@ -139,10 +205,10 @@
       border-radius: 7px; padding: 4px 10px; word-break: break-all;
     }
 
-    .log-panel { margin-top: 20px; }
-    .log-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .log-head h2 { font-size: 14px; margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .log { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .log-section { display: flex; flex-direction: column; gap: 8px; }
+    .log-head { display: flex; align-items: center; justify-content: space-between; }
+    .log-head h2 { font-size: 13px; margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .log { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .log-item {
       padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
       border-radius: 9px; font-size: 14px;
@@ -152,134 +218,182 @@
     .toolbar-toggle { font-size: 12px; background: transparent; border: none; color: var(--muted); padding: 4px; }
     .toolbar-toggle:hover { color: var(--text); }
 
-    details.advanced { margin-top: 8px; }
     details.advanced summary { cursor: pointer; font-size: 13px; color: var(--muted); }
     .advanced-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
 
-    footer { margin-top: 32px; color: var(--muted); font-size: 12px; text-align: center; }
+    footer {
+      margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 12px; line-height: 1.5;
+    }
     code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div>
-        <h1>🎥 カメラ実況アプリ</h1>
-        <p class="subtitle">ローカル MLX バックエンドで Gemma 4（VLM）を実行・完全ローカル動作</p>
-      </div>
-      <div class="status" id="statusPill">
-        <span class="dot idle" id="statusDot"></span>
-        <span id="statusText">接続確認中…</span>
-      </div>
+      <h1>🎥 カメラ実況</h1>
+      <button id="btnMenu" class="hamburger" aria-label="メニューを開く" aria-expanded="false">
+        <span class="bars">☰</span><span>メニュー</span>
+      </button>
     </header>
 
     <div class="banner" id="banner"></div>
 
-    <div class="grid">
-      <!-- 左：映像 + 実況テキスト -->
+    <!-- メインステージ：画像（カメラ）とキャプション（実況）のみ常時表示 -->
+    <main class="stage">
       <section class="panel">
         <div class="video-frame" id="videoFrame">
           <video id="video" autoplay playsinline muted></video>
+          <div class="stage-status">
+            <span class="dot idle" id="statusDot"></span><span id="statusText">確認中…</span>
+          </div>
           <div class="placeholder" id="videoPlaceholder">
-            「カメラ開始」を押すとプレビューが表示されます
+            <div>📷 まだカメラが起動していません</div>
+            <div>右上の「☰ メニュー」からカメラを開始してください</div>
+          </div>
+        </div>
+        <div class="task-bar" id="taskBar" hidden>
+          <div class="task-steps">
+            <span class="task-step active" data-step="search">① 刺身を探す</span>
+            <span class="task-step" data-step="cut">② 切る</span>
+            <span class="task-step" data-step="done">③ 完了</span>
           </div>
         </div>
         <div class="narration" id="narration">
-          <span class="empty">実況テキストはここに表示されます。</span>
+          <span class="empty">「☰ メニュー」を開いてカメラを開始すると、ここに実況が表示されます。</span>
         </div>
       </section>
-
-      <!-- 右：操作パネル -->
-      <section class="panel">
-        <div class="controls">
-          <div class="field">
-            <label>モデル（バックエンド）</label>
-            <span class="model-badge" id="modelBadge">確認中…</span>
-            <p class="hint">起動中の <code>server.py</code> が読み込んだモデルです。</p>
-          </div>
-
-          <div class="field">
-            <label>1. カメラ</label>
-            <select id="cameraSelect"><option value="">デフォルトのカメラ</option></select>
-            <button id="btnCamera">📷 カメラ開始</button>
-          </div>
-
-          <div class="field">
-            <label>2. 実況</label>
-            <div class="row">
-              <button id="btnLive" class="primary" disabled>▶ 実況開始</button>
-              <button id="btnOnce" class="ghost" disabled>いま実況（1回）</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>言語・文体</label>
-            <select id="presetSelect"></select>
-          </div>
-
-          <div class="field">
-            <label>実況間隔</label>
-            <div class="range-label">
-              <span>速い</span><b id="intervalLabel">3.0 秒</b><span>ゆっくり</span>
-            </div>
-            <input type="range" id="intervalRange" min="1000" max="6000" step="500" value="3000" />
-          </div>
-
-          <div class="field">
-            <label>音声読み上げ</label>
-            <div class="row">
-              <button id="btnTts" class="ghost">🔊 音声: ON</button>
-            </div>
-          </div>
-
-          <details class="advanced">
-            <summary>詳細設定</summary>
-            <div class="advanced-body">
-              <div class="field">
-                <div class="range-label"><span>最大トークン数</span><b id="maxTokLabel">96</b></div>
-                <input type="range" id="maxTokRange" min="32" max="256" step="16" value="96" />
-                <p class="hint">大きいほど長文になり遅くなります。</p>
-              </div>
-              <div class="field">
-                <div class="range-label"><span>キャプチャ解像度（長辺）</span><b id="capLabel">768 px</b></div>
-                <input type="range" id="capRange" min="256" max="1024" step="128" value="768" />
-              </div>
-            </div>
-          </details>
-        </div>
-      </section>
-    </div>
-
-    <section class="panel log-panel">
-      <div class="log-head">
-        <h2>実況ログ（直近）</h2>
-        <button class="toolbar-toggle" id="btnClearLog">クリア</button>
-      </div>
-      <div class="log" id="log">
-        <div class="log-empty">まだ実況はありません。</div>
-      </div>
-    </section>
-
-    <footer>
-      推論はすべてこの Mac 内（MLX / Apple Silicon）で完結します。画像はサーバー外へ送信されません。<br />
-      Backend: <code id="footModel">MLX + Gemma 4</code>
-    </footer>
+    </main>
   </div>
+
+  <!-- ドロワー（ハンバーガー）：操作系・設定・ログ -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>設定・操作</h2>
+      <button class="btn-close" id="btnCloseDrawer" aria-label="閉じる">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="status" id="statusPill">
+        <span class="dot idle" id="statusDotMenu"></span>
+        <span id="statusTextMenu">確認中…</span>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label>モデル（バックエンド）</label>
+          <span class="model-badge" id="modelBadge">確認中…</span>
+          <p class="hint">起動中の <code>server.py</code> が読み込んだモデルです。</p>
+        </div>
+
+        <div class="field">
+          <label>1. カメラ</label>
+          <select id="cameraSelect"><option value="">デフォルトのカメラ</option></select>
+          <button id="btnCamera">📷 カメラ開始</button>
+        </div>
+
+        <div class="field">
+          <label>2. 実況</label>
+          <div class="row">
+            <button id="btnLive" class="primary" disabled>▶ 実況開始</button>
+            <button id="btnOnce" class="ghost" disabled>いま実況（1回）</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>モード</label>
+          <select id="modeSelect">
+            <option value="free">🗣 自由実況</option>
+            <option value="sashimi">🔪 刺身カット支援</option>
+          </select>
+          <p class="hint" id="modeHint">画像を実況します。下の指示文で振る舞いを自由に調整できます。</p>
+        </div>
+
+        <div class="field" id="promptField">
+          <label>VLMへの指示（プロンプト）</label>
+          <div class="row">
+            <select id="presetSelect" title="テンプレートを選ぶと下の指示文に読み込まれます"></select>
+            <button id="btnResetPrompt" class="ghost btn-inline" type="button" title="選択中テンプレートの指示文に戻す">↺ 戻す</button>
+          </div>
+          <textarea id="promptText" rows="4" spellcheck="false"
+            placeholder="VLM にどう実況させたいかを自由に記述できます。"></textarea>
+          <p class="hint">編集すると<b>次のフレームから即反映</b>されます。空欄ならテンプレートの指示を使います。</p>
+        </div>
+
+        <div class="field" id="langField">
+          <label>読み上げ言語（音声）</label>
+          <select id="langSelect">
+            <option value="auto">自動（文章から判定）</option>
+            <option value="ja-JP">日本語</option>
+            <option value="en-US">English</option>
+          </select>
+          <p class="hint">プロンプトと独立に指定できます。自由な指示文でも音声を正しい言語で読み上げます。</p>
+        </div>
+
+        <div class="field">
+          <label>実況間隔</label>
+          <div class="range-label">
+            <span>速い</span><b id="intervalLabel">3.0 秒</b><span>ゆっくり</span>
+          </div>
+          <input type="range" id="intervalRange" min="1000" max="6000" step="500" value="3000" />
+        </div>
+
+        <div class="field">
+          <label>音声読み上げ</label>
+          <div class="row">
+            <button id="btnTts" class="ghost">🔊 音声: ON</button>
+          </div>
+        </div>
+
+        <details class="advanced">
+          <summary>詳細設定</summary>
+          <div class="advanced-body">
+            <div class="field">
+              <div class="range-label"><span>最大トークン数</span><b id="maxTokLabel">96</b></div>
+              <input type="range" id="maxTokRange" min="32" max="256" step="16" value="96" />
+              <p class="hint">大きいほど長文になり遅くなります。</p>
+            </div>
+            <div class="field">
+              <div class="range-label"><span>キャプチャ解像度（長辺）</span><b id="capLabel">768 px</b></div>
+              <input type="range" id="capRange" min="256" max="1024" step="128" value="768" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="log-section">
+        <div class="log-head">
+          <h2>実況ログ（直近）</h2>
+          <button class="toolbar-toggle" id="btnClearLog">クリア</button>
+        </div>
+        <div class="log" id="log">
+          <div class="log-empty">まだ実況はありません。</div>
+        </div>
+      </div>
+
+      <footer>
+        推論はすべてこの Mac 内（MLX / Apple Silicon）で完結します。画像はサーバー外へ送信されません。<br />
+        Backend: <code id="footModel">MLX + Gemma 4</code>
+      </footer>
+    </div>
+  </aside>
 
   <!-- フレーム切り取り用（非表示） -->
   <canvas id="captureCanvas" style="display: none;"></canvas>
 
   <script type="module">
     // =========================================================================
-    // 言語・文体プリセット（配列定義 → 拡張容易）
-    //   build() … 推論への指示文 / lang … TTS 用の言語
+    // プロンプト・テンプレート（VLM の振る舞いの「出発点」）
+    //   text … VLM への指示文。GUI のテキストエリアに読み込まれ、自由に編集できる。
+    //   lang … このテンプレ選択時に既定とする読み上げ言語（ユーザーは個別に変更可）。
+    //   配列に項目を足すだけでテンプレを増やせる。
     // =========================================================================
     const PRESETS = [
       {
         id: "ja-short",
         label: "日本語・短く一言",
         lang: "ja-JP",
-        build: () =>
+        text:
           "この画像に写っているものを、日本語で短く一言だけ実況してください。" +
           "見えるものだけを述べ、前置き・推測・説明は不要です。",
       },
@@ -287,7 +401,7 @@
         id: "ja-detail",
         label: "日本語・やや詳しく",
         lang: "ja-JP",
-        build: () =>
+        text:
           "この画像に写っているものを、日本語で2〜3文で実況してください。" +
           "見えるものだけを自然な口調で描写し、推測や前置きは避けてください。",
       },
@@ -295,7 +409,7 @@
         id: "ja-energetic",
         label: "日本語・スポーツ実況風",
         lang: "ja-JP",
-        build: () =>
+        text:
           "あなたは実況アナウンサーです。この画像の状況を、日本語で1〜2文、" +
           "臨場感のある実況口調で伝えてください。見えるものだけに基づいてください。",
       },
@@ -303,11 +417,14 @@
         id: "en-short",
         label: "English (brief)",
         lang: "en-US",
-        build: () =>
+        text:
           "Narrate what you see in this image in one short English sentence. " +
           "Describe only what is visible. No preamble, no speculation.",
       },
     ];
+
+    const DEFAULT_PROMPT = PRESETS[0].text;          // プロンプト空欄時のフォールバック
+    const LS_KEY = "realtime_vlm_settings_v1";       // 調整内容の保存先（localStorage）
 
     // =========================================================================
     // 状態
@@ -318,7 +435,11 @@
       isLive: false,
       isProcessing: false,
       ttsEnabled: true,
-      presetId: PRESETS[0].id,
+      mode: "free",               // "free"=自由実況 / "sashimi"=刺身カット支援
+      task: null,                 // 刺身モードの状態機械（resetTask で初期化）
+      presetId: PRESETS[0].id,    // 選択中テンプレ（編集の出発点／「戻す」の参照先）
+      prompt: DEFAULT_PROMPT,      // 実際に VLM へ送る指示文（テキストエリアと同期）
+      ttsLang: "auto",            // 読み上げ言語（auto=文章から判定 / ja-JP / en-US）
       intervalMs: 3000,
       maxTokens: 96,
       captureLong: 768,
@@ -335,8 +456,11 @@
     const $ = (id) => document.getElementById(id);
     const el = {
       banner: $("banner"),
+      // ステータス表示は2か所（映像上の小バッジ＋メニュー内）
       statusDot: $("statusDot"),
       statusText: $("statusText"),
+      statusDotMenu: $("statusDotMenu"),
+      statusTextMenu: $("statusTextMenu"),
       video: $("video"),
       videoFrame: $("videoFrame"),
       videoPlaceholder: $("videoPlaceholder"),
@@ -348,7 +472,15 @@
       btnCamera: $("btnCamera"),
       btnLive: $("btnLive"),
       btnOnce: $("btnOnce"),
+      modeSelect: $("modeSelect"),
+      modeHint: $("modeHint"),
+      promptField: $("promptField"),
+      langField: $("langField"),
+      taskBar: $("taskBar"),
       presetSelect: $("presetSelect"),
+      promptText: $("promptText"),
+      btnResetPrompt: $("btnResetPrompt"),
+      langSelect: $("langSelect"),
       intervalRange: $("intervalRange"),
       intervalLabel: $("intervalLabel"),
       btnTts: $("btnTts"),
@@ -358,14 +490,39 @@
       capLabel: $("capLabel"),
       log: $("log"),
       btnClearLog: $("btnClearLog"),
+      // ドロワー
+      btnMenu: $("btnMenu"),
+      drawer: $("drawer"),
+      drawerOverlay: $("drawerOverlay"),
+      btnCloseDrawer: $("btnCloseDrawer"),
     };
+
+    // =========================================================================
+    // ハンバーガードロワー
+    // =========================================================================
+    function openDrawer() {
+      el.drawer.classList.add("open");
+      el.drawerOverlay.classList.add("open");
+      el.drawer.setAttribute("aria-hidden", "false");
+      el.btnMenu.setAttribute("aria-expanded", "true");
+    }
+    function closeDrawer() {
+      el.drawer.classList.remove("open");
+      el.drawerOverlay.classList.remove("open");
+      el.drawer.setAttribute("aria-hidden", "true");
+      el.btnMenu.setAttribute("aria-expanded", "false");
+    }
+    function toggleDrawer() {
+      el.drawer.classList.contains("open") ? closeDrawer() : openDrawer();
+    }
 
     // =========================================================================
     // ステータス / バナー / ボタン制御
     // =========================================================================
     function setStatus(kind, text) {
-      el.statusDot.className = `dot ${kind}`;
+      for (const dot of [el.statusDot, el.statusDotMenu]) dot.className = `dot ${kind}`;
       el.statusText.textContent = text;
+      el.statusTextMenu.textContent = text;
     }
     function showBanner(type, html) { el.banner.className = `banner show ${type}`; el.banner.innerHTML = html; }
     function hideBanner() { el.banner.className = "banner"; }
@@ -374,7 +531,7 @@
       if (!state.serverReady) return setStatus("error", "バックエンド未接続");
       if (state.isLive) return setStatus("live", "実況中");
       if (state.cameraReady) return setStatus("ready", "準備OK");
-      return setStatus("ready", "モデル準備OK（カメラ未開始）");
+      return setStatus("ready", "準備OK（カメラ未開始）");
     }
 
     // フラグから全ボタンの有効/無効を一括決定（状態の単一情報源）
@@ -382,7 +539,11 @@
       const canStart = state.cameraReady && state.serverReady && !state.isLive && !state.isProcessing;
       el.btnLive.disabled = !state.isLive && !canStart;
       el.btnOnce.disabled = !canStart;
-      el.btnLive.textContent = state.isLive ? "■ 実況停止" : "▶ 実況開始";
+      const sashimi = state.mode === "sashimi";
+      el.btnLive.textContent = state.isLive
+        ? (sashimi ? "■ 支援停止" : "■ 実況停止")
+        : (sashimi ? "▶ 支援開始" : "▶ 実況開始");
+      el.btnOnce.textContent = sashimi ? "次の1ステップ" : "いま実況（1回）";
       el.btnLive.className = state.isLive ? "toggle-on" : "primary";
       el.btnTts.textContent = state.ttsEnabled ? "🔊 音声: ON" : "🔇 音声: OFF";
       el.videoFrame.classList.toggle("live", state.isLive);
@@ -437,7 +598,6 @@
         opt.textContent = d.label || `カメラ ${i + 1}`;
         el.cameraSelect.appendChild(opt);
       });
-      // 選択状態を維持
       el.cameraSelect.value = (prev && cams.some((c) => c.deviceId === prev)) ? prev : "";
     }
 
@@ -500,7 +660,44 @@
       return PRESETS.find((p) => p.id === state.presetId) || PRESETS[0];
     }
 
-    // 1フレーム分の実況。isProcessing でガードして二重実行を防ぐ。
+    // 低レベル：画像＋指示文を /narrate に送り、SSE を読み切って最終テキストを返す。
+    // onDelta(累積テキスト) を渡すとストリーム途中で逐次通知する（自由実況の逐次表示用）。
+    async function streamNarrate(image, prompt, maxTokens, onDelta) {
+      inflight = new AbortController();
+      const resp = await fetch("/narrate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image, prompt, max_tokens: maxTokens }),
+        signal: inflight.signal,
+      });
+      if (!resp.ok) throw new Error("server " + resp.status);
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "", text = "", streamError = null;
+      outer: while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let nl;
+        while ((nl = buf.indexOf("\n\n")) >= 0) {
+          const evt = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 2);
+          if (!evt.startsWith("data:")) continue;
+          const payload = evt.slice(5).trim();
+          if (payload === "[DONE]") break outer;
+          try {
+            const obj = JSON.parse(payload);
+            if (obj.delta) { text += obj.delta; if (onDelta) onDelta(text); }
+            else if (obj.error) { streamError = obj.error; break outer; }
+          } catch (_) { /* 部分行は無視 */ }
+        }
+      }
+      if (streamError) throw new Error(streamError);
+      return cleanupText(text);
+    }
+
+    // 1フレーム分の処理。isProcessing でガードし、モードに応じて分岐する。
     async function narrateOnce() {
       if (state.isProcessing || !state.serverReady || !state.cameraReady) return;
       const canvas = captureFrame();
@@ -508,53 +705,10 @@
 
       state.isProcessing = true;
       render();
-
-      const preset = getCurrentPreset();
       const image = canvas.toDataURL("image/jpeg", 0.85);
-      inflight = new AbortController();
-
-      let text = "";
-      setNarration("", true);
       try {
-        const resp = await fetch("/narrate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image, prompt: preset.build(), max_tokens: state.maxTokens }),
-          signal: inflight.signal,
-        });
-        if (!resp.ok) throw new Error("server " + resp.status);
-
-        // SSE ストリームを読みながら逐次表示
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let buf = "";
-        let streamError = null;
-        outer: while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += decoder.decode(value, { stream: true });
-          let nl;
-          while ((nl = buf.indexOf("\n\n")) >= 0) {
-            const evt = buf.slice(0, nl).trim();
-            buf = buf.slice(nl + 2);
-            if (!evt.startsWith("data:")) continue;
-            const payload = evt.slice(5).trim();
-            if (payload === "[DONE]") break outer;
-            try {
-              const obj = JSON.parse(payload);
-              if (obj.delta) { text += obj.delta; setNarration(text, true); }
-              else if (obj.error) { streamError = obj.error; break outer; }
-            } catch (_) { /* 部分行は無視 */ }
-          }
-        }
-        if (streamError) throw new Error(streamError);
-
-        text = cleanupText(text);
-        setNarration(text, false);
-        if (text) {
-          addLog(text);
-          if (state.ttsEnabled) speak(text, preset.lang);
-        }
+        if (state.mode === "sashimi") await runSashimiStep(image);
+        else await runFreeStep(image);
       } catch (err) {
         if (err && err.name === "AbortError") {
           // 停止ボタン等による中断。何もしない。
@@ -570,6 +724,186 @@
       }
     }
 
+    // 自由実況モード：編集済みプロンプトで実況し、逐次表示＋読み上げ。
+    async function runFreeStep(image) {
+      const prompt = (state.prompt || "").trim() || getCurrentPreset().text || DEFAULT_PROMPT;
+      setNarration("", true);
+      const text = await streamNarrate(image, prompt, state.maxTokens, (t) => setNarration(t, true));
+      setNarration(text, false);
+      if (text) {
+        addLog(text);
+        if (state.ttsEnabled) speak(text, resolveTtsLang(text));
+      }
+    }
+
+    // =========================================================================
+    // 作業支援モード：刺身カット（① 探す → ② 切る → ③ 完了 の状態機械）
+    //   小型 VLM の知覚は揺れるため、①→②／②→③ は連続ヒット（ヒステリシス）で確定。
+    //   出力に STATUS/SAY 形式を要求し、緩くパースする（崩れても定型文へフォールバック）。
+    // =========================================================================
+    const SASHIMI_SEARCH_PROMPT =
+      "あなたは寿司職人の作業を支援するアシスタントです。" +
+      "この画像に『まな板の上の刺身（魚の柵・サク／切り身）』がはっきり写っているか判定してください。" +
+      "次の形式の1行だけで答えてください（前置き・説明は不要）。\n" +
+      "STATUS: <yes または no>";
+
+    const SASHIMI_CUT_PROMPT =
+      "あなたは熟練の寿司職人です。まな板の上の刺身（魚の柵）を見て、切り方を助言します。" +
+      "柵の大きさ・形・厚みから、一切れの厚さ・包丁の角度・引き切りのコツを短く具体的に述べてください。" +
+      "まだ切る作業の途中なら cutting、刺身が切り分けて並んでいる／柵が無くなっていれば done と判定します。" +
+      "次の2行の形式だけで答えてください（他の文章は禁止）。\n" +
+      "STATUS: <cutting または done>\n" +
+      "SAY: <作業者への短い日本語の助言（15〜40文字）>";
+
+    const SEEN_TO_CUT = 2;     // 「見える」が連続でこの回数 → ② 切るへ
+    const DONE_TO_FINISH = 2;  // 「完了」が連続でこの回数 → ③ 完了へ
+    const SEARCH_CUES = [
+      "刺身が見える位置まで移動してください。",
+      "まな板の上の刺身を画面に映してください。",
+      "刺身の前まで近づいてください。",
+    ];
+
+    function resetTask() {
+      state.task = { phase: "search", visibleStreak: 0, doneStreak: 0, lastSay: "", lastSpokenAt: 0, cueIdx: 0 };
+      updateTaskBar();
+    }
+
+    function updateTaskBar() {
+      const phase = (state.task && state.task.phase) || "search";
+      el.taskBar.querySelectorAll(".task-step").forEach((s) => {
+        s.classList.toggle("active", s.dataset.step === phase);
+      });
+    }
+
+    // STATUS/SAY を緩くパース（全角コロン・日本語語尾・崩れにも耐える）
+    function parseSashimi(raw) {
+      const text = String(raw || "");
+      let status = null;
+      const m = text.match(/STATUS\s*[:：]\s*([A-Za-z぀-ヿ一-鿿]+)/i);
+      if (m) {
+        const v = m[1].toLowerCase();
+        if (/^(yes|y|true|visible|あり|はい|見え)/.test(v)) status = "yes";
+        else if (/^(no|n|false|なし|いいえ|見えな)/.test(v)) status = "no";
+        else if (/^(done|finish|完了|終)/.test(v)) status = "done";
+        else if (/^(cut|切|作業)/.test(v)) status = "cutting";
+      }
+      let say = "";
+      const s = text.match(/SAY\s*[:：]\s*([\s\S]+)/);
+      if (s) say = s[1].split(/\n/)[0].trim();
+      return { status, say };
+    }
+
+    function searchCue() {
+      const t = state.task;
+      const c = SEARCH_CUES[t.cueIdx % SEARCH_CUES.length];
+      t.cueIdx++;
+      return c;
+    }
+
+    function showTaskSay(text, phase) {
+      const icon = phase === "search" ? "🔍" : phase === "cut" ? "🔪" : "✅";
+      el.narration.innerHTML = `<span class="task-icon">${icon}</span>${escapeHtml(text)}`;
+    }
+
+    function speakNow(text) {
+      const t = state.task;
+      t.lastSay = text; t.lastSpokenAt = performance.now();
+      if (state.ttsEnabled) speak(text, "ja-JP");
+    }
+    // 直近と同じ文や連続発話を避けつつ読み上げ（log=true でログにも残す）
+    function maybeSpeak(text, log) {
+      const t = state.task, now = performance.now();
+      if (text && text !== t.lastSay && now - t.lastSpokenAt > 2500) {
+        speakNow(text);
+        if (log) addLog(text);
+      }
+    }
+
+    function enterCut() {
+      const t = state.task;
+      t.phase = "cut"; t.visibleStreak = 0; t.doneStreak = 0;
+      updateTaskBar();
+      const line = "刺身が見えました。切っていきましょう。";
+      showTaskSay(line, "cut");
+      speakNow(line);
+      addLog("【② 切る】" + line);
+    }
+
+    function enterDone() {
+      state.task.phase = "done";
+      updateTaskBar();
+      stopLoop();   // 作業完了 → ループ停止（先に止めて、この後の読み上げが消されないように）
+      const line = "お疲れさまでした。きれいに切れましたね。";
+      showTaskSay(line, "done");
+      speakNow(line);
+      addLog("【③ 完了】お疲れさまでした");
+    }
+
+    // 刺身カット支援の1ステップ（状態機械を1フレーム分進める）
+    async function runSashimiStep(image) {
+      const task = state.task;
+      if (task.phase === "done") resetTask();   // 完了後に再開＝次の一柵へ
+      const phase = task.phase;
+
+      el.narration.innerHTML = `<span class="empty">${phase === "cut" ? "🔪" : "🔍"} 判定中…</span>`;
+      const prompt = phase === "cut" ? SASHIMI_CUT_PROMPT : SASHIMI_SEARCH_PROMPT;
+      const raw = await streamNarrate(image, prompt, 96, null); // 生出力は画面に出さない
+      const parsed = parseSashimi(raw);
+
+      if (phase === "search") {
+        // STATUS が崩れても、刺身語が出ていて否定語が無ければ「見える」とみなす
+        const visible =
+          parsed.status === "yes" ||
+          (parsed.status == null && /刺身|サク|切り身|魚/.test(raw) &&
+            !/見え(ません|ない)|ありません|無い|見当たら/.test(raw));
+        if (visible) {
+          task.visibleStreak++;
+          if (task.visibleStreak >= SEEN_TO_CUT) return enterCut();
+        } else {
+          task.visibleStreak = 0;
+        }
+        const cue = searchCue();
+        showTaskSay(cue, "search");
+        maybeSpeak(cue, false);
+        return;
+      }
+
+      // phase === "cut"
+      const done =
+        parsed.status === "done" ||
+        /(切り終|並べ|盛り付|全て切|きれいに切れ|完成|片付)/.test(raw);
+      if (done) {
+        task.doneStreak++;
+        if (task.doneStreak >= DONE_TO_FINISH) return enterDone();
+      } else {
+        task.doneStreak = 0;
+      }
+      const advice = parsed.say || "厚さ7〜8mmを目安に、刃を手前に引いて一気に切ってください。";
+      showTaskSay(advice, "cut");
+      maybeSpeak(advice, true);
+    }
+
+    // モード切替：UI（プロンプト欄／タスクバー）を切り替え、タスクを初期化
+    function applyMode(mode) {
+      if (state.isLive) stopLoop();
+      state.mode = mode === "sashimi" ? "sashimi" : "free";
+      const sashimi = state.mode === "sashimi";
+      el.modeSelect.value = state.mode;
+      el.promptField.hidden = sashimi;
+      el.langField.hidden = sashimi;
+      el.taskBar.hidden = !sashimi;
+      el.modeHint.textContent = sashimi
+        ? "刺身カットを支援します。① 刺身を探す → ② 切る → ③ 完了 の順に声かけ・助言します（指示文は自動制御）。"
+        : "画像を実況します。下の指示文で振る舞いを自由に調整できます。";
+      if (sashimi) {
+        resetTask();
+        el.narration.innerHTML = '<span class="empty">「▶ 実況開始」で刺身カット支援を始めます。刺身を画面に映してください。</span>';
+      } else {
+        el.narration.innerHTML = '<span class="empty">「☰ メニュー」を開いてカメラを開始すると、ここに実況が表示されます。</span>';
+      }
+      saveSettings();
+    }
+
     // 実況ループ（完了後に次フレーム＝キューを溜めない）
     async function runLoop() {
       while (state.isLive && !loopAbort) {
@@ -583,7 +917,14 @@
 
     function startLoop() {
       if (state.isLive || !(state.cameraReady && state.serverReady)) return;
+      if (state.mode === "sashimi") {
+        resetTask();   // 毎回まっさらな ① 探す から開始
+        const intro = "刺身を探します。刺身を画面に映してください。";
+        showTaskSay(intro, "search");
+        speakNow(intro);
+      }
       state.isLive = true; loopAbort = false;
+      closeDrawer(); // 実況中は映像とキャプションに集中できるようメニューを閉じる
       render();
       runLoop();
     }
@@ -605,6 +946,14 @@
         return;
       }
       el.narration.innerHTML = escapeHtml(text) + (streaming ? '<span class="caret">▍</span>' : "");
+    }
+
+    // 読み上げ言語を決定。"auto" のときは出力文に日本語（かな/カナ/漢字）が
+    // 含まれるかで ja-JP / en-US を判定する（自由プロンプトでも音声が破綻しない）。
+    function resolveTtsLang(text) {
+      if (state.ttsLang && state.ttsLang !== "auto") return state.ttsLang;
+      // ひらがな・カタカナ・CJK 漢字のいずれかを含めば日本語とみなす
+      return /[぀-ヿ㐀-鿿]/.test(text || "") ? "ja-JP" : "en-US";
     }
 
     function speak(text, lang) {
@@ -659,6 +1008,11 @@
     // =========================================================================
     // イベント配線
     // =========================================================================
+    el.btnMenu.addEventListener("click", toggleDrawer);
+    el.btnCloseDrawer.addEventListener("click", closeDrawer);
+    el.drawerOverlay.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
     el.btnCamera.addEventListener("click", startCamera);
     el.cameraSelect.addEventListener("change", async (e) => {
       state.cameraId = e.target.value || null;
@@ -667,23 +1021,33 @@
     });
     el.btnLive.addEventListener("click", () => (state.isLive ? stopLoop() : startLoop()));
     el.btnOnce.addEventListener("click", () => narrateOnce());
-    el.presetSelect.addEventListener("change", (e) => { state.presetId = e.target.value; }); // 次フレームから反映
+    el.modeSelect.addEventListener("change", (e) => applyMode(e.target.value));
+    // テンプレ選択 → 指示文に読み込む（編集の出発点）。読み上げ言語も追従。
+    el.presetSelect.addEventListener("change", (e) => applyPreset(e.target.value));
+    el.btnResetPrompt.addEventListener("click", () => applyPreset(state.presetId));
+    // 指示文の直接編集（次フレームから即反映）
+    el.promptText.addEventListener("input", (e) => { state.prompt = e.target.value; saveSettings(); });
+    el.langSelect.addEventListener("change", (e) => { state.ttsLang = e.target.value; saveSettings(); });
     el.intervalRange.addEventListener("input", (e) => {
       state.intervalMs = Number(e.target.value);
       el.intervalLabel.textContent = `${(state.intervalMs / 1000).toFixed(1)} 秒`;
+      saveSettings();
     });
     el.btnTts.addEventListener("click", () => {
       state.ttsEnabled = !state.ttsEnabled;
       if (!state.ttsEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
       render();
+      saveSettings();
     });
     el.maxTokRange.addEventListener("input", (e) => {
       state.maxTokens = Number(e.target.value);
       el.maxTokLabel.textContent = String(state.maxTokens);
+      saveSettings();
     });
     el.capRange.addEventListener("input", (e) => {
       state.captureLong = Number(e.target.value);
       el.capLabel.textContent = `${state.captureLong} px`;
+      saveSettings();
     });
     el.btnClearLog.addEventListener("click", clearLog);
 
@@ -698,22 +1062,78 @@
     });
 
     // =========================================================================
+    // プロンプト・テンプレ適用 / 設定の永続化（localStorage）
+    // =========================================================================
+    // テンプレを選択中プロンプトに読み込む（指示文と読み上げ言語を更新）
+    function applyPreset(id) {
+      const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+      state.presetId = p.id;
+      state.prompt = p.text;
+      el.promptText.value = p.text;
+      el.presetSelect.value = p.id;
+      if (p.lang) { state.ttsLang = p.lang; el.langSelect.value = p.lang; }
+      saveSettings();
+    }
+
+    // VLM の振る舞いを含む調整内容を保存（リロードしても復元できる）
+    function saveSettings() {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify({
+          mode: state.mode,
+          presetId: state.presetId, prompt: state.prompt, ttsLang: state.ttsLang,
+          intervalMs: state.intervalMs, maxTokens: state.maxTokens,
+          captureLong: state.captureLong, ttsEnabled: state.ttsEnabled,
+        }));
+      } catch (_) { /* プライベートモード等で保存不可でも無視 */ }
+    }
+
+    function loadSettings() {
+      let s;
+      try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (_) { return; }
+      if (!s || typeof s !== "object") return;
+      if (s.mode === "free" || s.mode === "sashimi") state.mode = s.mode;
+      if (typeof s.presetId === "string") state.presetId = s.presetId;
+      if (typeof s.prompt === "string") state.prompt = s.prompt;
+      if (typeof s.ttsLang === "string") state.ttsLang = s.ttsLang;
+      if (Number.isFinite(s.intervalMs)) state.intervalMs = s.intervalMs;
+      if (Number.isFinite(s.maxTokens)) state.maxTokens = s.maxTokens;
+      if (Number.isFinite(s.captureLong)) state.captureLong = s.captureLong;
+      if (typeof s.ttsEnabled === "boolean") state.ttsEnabled = s.ttsEnabled;
+    }
+
+    // =========================================================================
     // 初期化
     // =========================================================================
-    function initPresets() {
+    function initPresetOptions() {
       el.presetSelect.innerHTML = "";
       for (const p of PRESETS) {
         const opt = document.createElement("option");
         opt.value = p.id; opt.textContent = p.label;
         el.presetSelect.appendChild(opt);
       }
-      el.presetSelect.value = state.presetId;
     }
 
-    initPresets();
+    // state（=保存値）を各 UI コントロールへ反映
+    function syncControlsFromState() {
+      el.presetSelect.value = state.presetId;
+      el.promptText.value = state.prompt;
+      el.langSelect.value = state.ttsLang;
+      el.intervalRange.value = state.intervalMs;
+      el.intervalLabel.textContent = `${(state.intervalMs / 1000).toFixed(1)} 秒`;
+      el.maxTokRange.value = state.maxTokens;
+      el.maxTokLabel.textContent = String(state.maxTokens);
+      el.capRange.value = state.captureLong;
+      el.capLabel.textContent = `${state.captureLong} px`;
+    }
+
+    initPresetOptions();
+    loadSettings();          // 前回の調整内容を復元（VLM への指示文・読み上げ言語など）
+    syncControlsFromState();
+    applyMode(state.mode);   // モードに応じた UI（プロンプト欄の表示／タスクバー）を反映
     render();
     checkServer();
     refreshCameraList(); // 起動時にカメラ一覧を取得（ラベルは権限許可後に補完）
+    openDrawer();        // 初回はメニューを開いて操作を促す
   </script>
 </body>
 </html>
